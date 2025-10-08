@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>随机数序列生成器</title>
+  <title>高级随机序列生成器</title>
+  <!-- 使用 CDN 加速加载 Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     /* 调整输入框获得焦点时的样式 */
@@ -12,139 +13,203 @@
       border-color: #3b82f6; /* blue-500 */
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5);
     }
-    /* 确保列表项在垂直模式下仍然有块级效果 */
-    #numberList li {
-        width: fit-content; /* 让 li 宽度适应内容 */
-        margin-bottom: 2px; /* 增加行间距 */
+    /* 列表容器的固定高度 (320px) - 用于布局协调，确保结果列表和统计面板高度一致 */
+    .list-height {
+        height: 20rem; /* 320px */
     }
-    /* 列表容器的最大高度限制 */
-    .list-container {
-        max-height: 20rem; /* 320px */
+    /* 滚动条美化 */
+    .custom-scroll::-webkit-scrollbar {
+      width: 8px;
     }
-    /* NEW: 基础过渡样式 */
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1; /* slate-300 */
+      border-radius: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background-color: #f1f5f9; /* slate-100 */
+    }
     .app-body {
         transition: all 0.7s ease-in-out;
     }
-    /* NEW: 初始居中状态 */
     .app-body.centered {
         justify-content: center;
     }
-    /* NEW: 结果显示后，内容靠上 */
     .app-body.top-aligned {
-        justify: flex-start;
+        justify-content: flex-start;
+    }
+    /* 响应式网格布局 */
+    #generatorForm {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (min-width: 640px) {
+        #generatorForm {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    /* 结果面板响应式调整 */
+    #summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (min-width: 768px) {
+        #summary-grid {
+            /* 3 列布局 */
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    /* 确保统计数据的数字大小统一 (重要的优化点) */
+    .stat-value {
+        font-size: 1.25rem; /* text-xl */
+        font-weight: 800; /* font-extrabold */
     }
   </style>
 </head>
-<!-- NEW: 添加ID和初始状态class (centered) -->
 <body id="mainBody" class="bg-gray-100 min-h-screen flex flex-col items-center py-10 px-4 font-sans app-body centered">
   <div class="w-full max-w-5xl bg-white rounded-3xl shadow-2xl p-6 lg:p-10 transition-all duration-700" id="mainContent">
-    <!-- 标题字体加大，并更改了文本内容 -->
-    <h1 class="text-4xl lg:text-5xl font-extrabold text-blue-700 text-center mb-8">随机数生成器</h1>
+    <!-- 标题 -->
+    <h1 class="text-3xl lg:text-4xl font-extrabold text-blue-700 text-center mb-6">高级随机序列生成器</h1>
 
-    <!-- 布局优化: 使用响应式 Grid 网格布局 -->
-    <form id="generatorForm" class="grid grid-cols-2 gap-4 mb-8 md:grid-cols-3 lg:grid-cols-6 items-end">
+    <!-- 输入表单 -->
+    <form id="generatorForm" class="grid gap-4 mb-8 items-end border-b pb-6">
       
-      <!-- 最小值 -->
-      <div class="flex flex-col">
-        <label for="minVal" class="block text-sm font-medium text-gray-700 mb-1">最小值</label>
-        <input id="minVal" type="number" step="any" class="border border-gray-300 rounded-lg p-2.5 w-full transition duration-150" placeholder="例如：10" required />
-      </div>
+      <!-- 6 个输入项 -->
+      <div class="flex flex-col"><label for="minVal" class="block text-sm font-medium text-gray-700 mb-1">最小值</label><input id="minVal" type="number" step="any" class="border border-gray-300 rounded-lg p-2.5 w-full transition duration-150" value="1" required /></div>
+      <div class="flex flex-col"><label for="maxVal" class="block text-sm font-medium text-gray-700 mb-1">最大值</label><input id="maxVal" type="number" step="any" class="border border-gray-300 rounded-lg p-2.5 w-full transition duration-150" value="10" required /></div>
+      <div class="flex flex-col"><label for="count" class="block text-sm font-medium text-gray-700 mb-1">数量 (N)</label><input id="count" type="number" class="border border-gray-300 rounded-lg p-2.5 w-full transition duration-150" value="10" required /></div>
+      <div class="flex flex-col"><label for="precision" class="block text-sm font-medium text-gray-700 mb-1">小数位数</label><input id="precision" type="number" class="border border-gray-300 rounded-lg p-2.5 w-full transition duration-150" value="2" required /></div>
+      <div class="flex flex-col"><label for="maxRepetition" class="block text-sm font-medium text-gray-700 mb-1">最大重复次数</label><input id="maxRepetition" type="number" class="border border-gray-300 rounded-lg p-2.5 w-full transition duration-150" value="1" required /></div>
+      <div class="flex flex-col"><label for="targetSum" class="block text-sm font-medium text-gray-700 mb-1">目标总和</label><input id="targetSum" type="number" step="any" class="border border-gray-300 rounded-lg p-2.5 w-full transition duration-150" value="98" required /></div>
 
-      <!-- 最大值 -->
-      <div class="flex flex-col">
-        <label for="maxVal" class="block text-sm font-medium text-gray-700 mb-1">最大值</label>
-        <input id="maxVal" type="number" step="any" class="border border-gray-300 rounded-lg p-2.5 w-full transition duration-150" placeholder="例如：100" required />
-      </div>
-
-      <!-- 数量 -->
-      <div class="flex flex-col">
-        <label for="count" class="block text-sm font-medium text-gray-700 mb-1">数量</label>
-        <input id="count" type="number" class="border border-gray-300 rounded-lg p-2.5 w-full transition duration-150" placeholder="例如：5" required />
-      </div>
-
-      <!-- 小数位数 -->
-      <div class="flex flex-col">
-        <label for="precision" class="block text-sm font-medium text-gray-700 mb-1">小数位数</label>
-        <input id="precision" type="number" class="border border-gray-300 rounded-lg p-2.5 w-full transition duration-150" placeholder="例如：2" required />
-      </div>
-
-      <!-- 目标总和 -->
-      <div class="flex flex-col">
-        <label for="targetSum" class="block text-sm font-medium text-gray-700 mb-1">目标总和</label>
-        <input id="targetSum" type="number" step="any" class="border border-gray-300 rounded-lg p-2.5 w-full transition duration-150" placeholder="可不填" />
-      </div>
-      
-      <!-- NEW: 生成按钮 - 采用与标题一致的蓝色渐变 -->
-      <div class="flex flex-col justify-end h-full pt-6 md:pt-0">
+      <!-- 生成按钮 (已更新名称) -->
+      <div class="flex flex-col justify-end h-full pt-6 md:pt-0 col-span-2 sm:col-span-3">
         <button id="generateBtn" type="submit" 
           class="w-full h-11 text-white py-2 rounded-xl font-semibold 
-                 bg-gradient-to-r from-blue-600 to-blue-700 
-                 shadow-lg hover:shadow-xl hover:from-blue-700 hover:to-blue-800 
+                 bg-gradient-to-r from-green-600 to-green-700 
+                 shadow-lg hover:shadow-xl hover:from-green-700 hover:to-green-800 
                  transition duration-300 transform hover:scale-[1.02] active:scale-[0.98]">
-          一键生成
+          开始生成
         </button>
       </div>
     </form>
+    
+    <!-- 进度板块 (尺寸已优化) -->
+    <div id="progressSection" class="hidden mt-4 bg-blue-50 border border-blue-300 rounded-xl p-4 shadow-md">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-bold text-blue-700">生成状态</h2>
+            <!-- 终止按钮：只在生成中显示，成功或失败后隐藏 -->
+            <button id="terminateBtn" type="button" class="hidden px-3 py-1.5 bg-red-500 text-white text-sm rounded-lg font-semibold hover:bg-red-600 transition shadow-md active:scale-95">
+                终止
+            </button>
+        </div>
+        <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-gray-700">
+            <div>
+                <p class="text-xs font-medium">尝试次数:</p>
+                <p id="attemptCountDisplay" class="text-xl font-extrabold text-blue-800">0</p>
+            </div>
+            <div>
+                <p class="text-xs font-medium">总等待时长:</p>
+                <p id="elapsedTimeDisplay" class="text-xl font-extrabold text-blue-800">0.00 秒</p>
+            </div>
+            <div class="col-span-2 mt-2 border-t pt-2 border-blue-200">
+                <p class="text-xs font-medium">当前阶段:</p>
+                <p id="currentStageDisplay" class="text-base font-bold text-blue-600">等待开始...</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 步骤日志/计算过程区域 -->
+    <div class="mt-4">
+        <div class="flex justify-between items-center mb-3">
+            <h2 class="text-xl font-bold text-gray-800">详细处理信息</h2>
+            <button id="logToggleBtn" type="button" class="text-sm font-medium text-blue-600 hover:text-blue-800 transition">
+                展开详情 >>
+            </button>
+        </div>
+        <div id="logSection" class="hidden">
+            <div id="logContent" class="bg-gray-800 text-gray-50 p-4 rounded-xl font-mono text-sm max-h-96 overflow-y-auto custom-scroll">
+                <!-- Log messages will be appended here -->
+                <p class="text-gray-400">--- 等待开始生成 ---</p>
+            </div>
+        </div>
+    </div>
 
     <div id="resultSection" class="hidden mt-8 border-t pt-6">
-      <h2 class="text-xl font-semibold text-gray-800 mb-4">生成结果</h2>
-      
-      <!-- 主结果布局 - 列表在左，数据面板在右 (仅限大屏幕) -->
+      <h2 class="text-xl font-semibold text-gray-800 mb-4">最终结果</h2>
+
+      <!-- 主结果布局 - 使用 list-height 保持高度协调 -->
       <div class="flex flex-col lg:flex-row lg:space-x-6">
         
-        <!-- 1. 随机数列表 (占据 60% 宽度，并设置最大高度) -->
+        <!-- 1. 随机数列表 (固定高度) -->
         <div id="listContainer" class="lg:w-3/5 mb-6 lg:mb-0">
-            <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 shadow-md list-container overflow-y-auto">
-                <p class="text-sm font-medium text-gray-500 mb-2">随机数列表:</p>
-                <!-- 列表项将竖直排列 -->
-                <ul id="numberList" class="flex flex-col gap-y-1 font-mono text-gray-800 text-sm"></ul>
+            <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 shadow-md list-height overflow-y-auto custom-scroll">
+                <p class="text-sm font-medium text-gray-500 mb-2">最终序列 (已打乱):</p>
+                <ul id="numberList" class="flex flex-col gap-y-1 font-mono text-gray-800 text-base"></ul>
             </div>
         </div>
 
-        <!-- 2. 数据面板 (占据 40% 宽度，包含总和与概括) -->
-        <div id="dataPanel" class="lg:w-2/5 flex flex-col space-y-4">
+        <!-- 2. 数据面板 + 复制按钮 (使用 flex-col 和 list-height 占据相同高度) -->
+        <div id="dataPanelWrapper" class="lg:w-2/5 flex flex-col list-height"> 
             
-            <!-- NEW: 实际总和展示区 - 采用柔和的天蓝色调 -->
-            <div class="bg-sky-50 border border-sky-300 rounded-xl p-5 shadow-inner flex justify-between items-center">
-                <p class="text-lg font-medium text-gray-700">实际总和：</p>
-                <p id="actualSum" class="3xl font-extrabold text-sky-700"></p>
-            </div>
+            <!-- 统一的结果概括面板 (使用 flex-grow 占据剩余高度) -->
+            <div id="dataPanel" class="bg-white border border-gray-200 rounded-xl p-5 shadow-lg flex-grow">
+                <h3 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">序列统计数据</h3>
+                
+                <!-- Grid layout for the 6 metrics -->
+                <div id="summary-grid" class="grid gap-4">
+                    
+                    <!-- 目标总和 -->
+                    <div class="p-1 border-b border-gray-100 last:border-b-0">
+                        <p class="text-xs font-medium text-gray-500">目标总和</p>
+                        <!-- stat-value 类确保数字统一大小 -->
+                        <p id="targetSumDisplay" class="stat-value text-blue-700">-</p>
+                    </div>
+                    
+                    <!-- 实际总和 -->
+                    <div class="p-1 border-b border-gray-100 last:border-b-0">
+                        <p class="text-xs font-medium text-gray-500">实际总和</p>
+                        <p id="actualSum" class="stat-value text-blue-700">-</p>
+                    </div>
 
-            <!-- NEW: 结果概括 (Summary) - 采用柔和的翡翠绿色调 -->
-            <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-4 shadow-inner grid grid-cols-2 gap-4 flex-grow">
-                <div class="text-center">
-                    <p class="text-xs font-medium text-gray-500">最大值</p>
-                    <p id="summaryMax" class="text-lg font-bold text-emerald-700">-</p>
-                </div>
-                <div class="text-center">
-                    <p class="text-xs font-medium text-gray-500">最小值</p>
-                    <p id="summaryMin" class="text-lg font-bold text-emerald-700">-</p>
-                </div>
-                <div class="text-center">
-                    <p class="text-xs font-medium text-gray-500">平均值</p>
-                    <p id="summaryAvg" class="text-lg font-bold text-emerald-700">-</p>
-                </div>
-                <div class="text-center">
-                    <p class="text-xs font-medium text-gray-500">重复值最大次数</p>
-                    <p id="summaryModeCount" class="text-lg font-bold text-emerald-700">-</p>
+                    <!-- 平均值 -->
+                    <div class="p-1 border-b border-gray-100 last:border-b-0">
+                        <p class="text-xs font-medium text-gray-500">平均值</p>
+                        <p id="summaryAverage" class="stat-value text-emerald-700">-</p>
+                    </div>
+
+                    <!-- 最大重复次数 -->
+                    <div class="p-1 border-b border-gray-100 last:border-b-0">
+                        <p class="text-xs font-medium text-gray-500">最大重复次数</p>
+                        <p id="summaryModeCount" class="stat-value text-emerald-700">-</p>
+                    </div>
+                    
+                    <!-- 最大值 -->
+                    <div class="p-1 border-b border-gray-100 last:border-b-0">
+                        <p class="text-xs font-medium text-gray-500">最大值</p>
+                        <p id="summaryMax" class="stat-value text-gray-700">-</p>
+                    </div>
+                    
+                    <!-- 最小值 -->
+                    <div class="p-1 border-b border-gray-100 last:border-b-0">
+                        <p class="text-xs font-medium text-gray-500">最小值</p>
+                        <p id="summaryMin" class="stat-value text-gray-700">-</p>
+                    </div>
                 </div>
             </div>
+            
+            <!-- 复制按钮 (已更新名称) -->
+            <button id="copyBtn" type="button" 
+                class="mt-3 w-full py-2.5 rounded-xl font-medium 
+                       text-white 
+                       bg-gradient-to-r from-blue-600 to-blue-700 
+                       hover:from-blue-700 hover:to-blue-800
+                       transition duration-300 
+                       shadow-md hover:shadow-lg active:scale-[0.99]">
+                一键复制
+            </button>
         </div>
 
       </div>
-      
-      <!-- NEW: 复制按钮 - 采用柔和的绿色渐变和圆角 -->
-      <button id="copyBtn" type="button" 
-        class="mt-6 w-full py-2.5 rounded-xl font-medium 
-               text-white 
-               bg-gradient-to-r from-green-600 to-green-700 
-               hover:from-green-700 hover:to-green-800
-               transition duration-300 
-               shadow-md hover:shadow-lg active:scale-[0.99]">
-        一键复制
-      </button>
     </div>
-
+    
     <!-- 提示信息区域 (代替 alert) -->
     <div id="messageBox" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center p-4 z-50">
         <div class="bg-white p-6 rounded-xl shadow-2xl max-w-sm w-full">
@@ -154,271 +219,605 @@
         </div>
     </div>
     
-    <!-- 极简成功提示（Toast），居中显示 -->
-    <div id="copyToast" class="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-green-500 text-white px-4 py-1.5 rounded-full shadow-lg z-50 opacity-0 transition-opacity duration-300 text-sm font-medium">
-        复制成功
+    <!-- 极简成功提示（Toast） - 调整尺寸和位置 -->
+    <div id="copyToast" class="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-green-500 text-white px-8 py-4 rounded-xl shadow-2xl z-50 opacity-0 transition-opacity duration-300 text-lg font-semibold">
+        <!-- 动态文本 -->
     </div>
   </div>
 
   <script>
     
+    // Global constants and state
+    const EPSILON = 1e-6; // 浮点数比较容差
+    let isCancelled = false;
+    let totalStartTime = 0; // 记录总开始时间
+    let intervalId = null;
+    
+    // --- Utility Functions ---
+    
+    /**
+     * 将浮点数修正到指定的精度，防止浮点误差。
+     */
+    function fixPrecision(n, precision) {
+        return parseFloat(n.toFixed(precision));
+    }
+    
+    /**
+     * 记录日志并更新滚动条。
+     */
+    function log(msg, isStepTitle = false) {
+        const logContent = document.getElementById('logContent');
+        const p = document.createElement('p');
+        p.className = isStepTitle ? 'mt-3 mb-1 text-yellow-300 font-bold' : 'text-gray-200';
+        p.innerHTML = msg;
+        logContent.appendChild(p);
+        logContent.scrollTop = logContent.scrollHeight;
+    }
+    
+    /**
+     * 格式化数组为日志字符串。
+     */
+    function formatArray(arr, precision) {
+        return arr.map(n => n.toFixed(precision)).join(' ');
+    }
+    
     /**
      * 显示一个需要用户手动确认的模态框 (Modal)。
-     * 用于错误、警告或需要阅读较多信息的提示。
      */
     function showModal(title, text, isError = true) {
         const msgBox = document.getElementById('messageBox');
-        
         document.getElementById('messageTitle').textContent = title;
-        // 只有当 isError 为 true 时才使用红色，否则使用绿色
         document.getElementById('messageTitle').className = `text-xl font-bold mb-3 ${isError ? 'text-red-600' : 'text-green-600'}`; 
         document.getElementById('messageText').textContent = text;
-
         msgBox.classList.remove('hidden');
-        msgBox.classList.add('flex'); // 确保它显示为 flex
+        msgBox.classList.add('flex');
     }
-
+    
     /**
-     * 显示一个短暂、自动消失的提示（Toast）。
+     * 显示一个极简 Toast 提示 (已优化尺寸)
      */
     function showToast(text, duration = 1500) {
         const toast = document.getElementById('copyToast');
         toast.textContent = text;
+        // 确保 Toast 始终在最前面
+        clearTimeout(toast.timeoutId);
         
-        // 重置并显示
         toast.classList.remove('opacity-0');
         toast.classList.add('opacity-100');
-
-        // 设置时间后隐藏
-        setTimeout(() => {
+        
+        toast.timeoutId = setTimeout(() => {
             toast.classList.remove('opacity-100');
             toast.classList.add('opacity-0');
         }, duration);
     }
     
-    /**
-     * 生成总和匹配的随机数序列。
-     * 核心修复：使用定点整数运算消除浮点数精度误差。
-     */
-    function generateRandomNumbersMatchingSum(min, max, count, precision, targetSum) {
-      let numbers = [];
-      const factor = Math.pow(10, precision); 
-
-      // 1. 核心：将所有浮点数转换为整数（定点表示）
-      const targetSumInt = Math.round(targetSum * factor);
-      const minInt = Math.round(min * factor);
-      const maxInt = Math.round(max * factor);
-      
-      let remainingSumInt = targetSumInt;
-
-      // Track already chosen numbers (using the integer key) for unique checking
-      const chosenFixedPoint = new Set();
-      const maxAttempts = 5; 
-
-      for (let i = 0; i < count - 1; i++) {
-        let remainingCount = count - i;
-        
-        // 2. 使用整数计算当前数字的有效范围 [minForThis, maxForThis]
-        let minForThisInt = Math.max(minInt, remainingSumInt - maxInt * (remainingCount - 1));
-        let maxForThisInt = Math.min(maxInt, remainingSumInt - minInt * (remainingCount - 1));
-        
-        if (minForThisInt > maxForThisInt) {
-             minForThisInt = minInt; 
-             maxForThisInt = maxInt;
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
         }
-        
-        let randInt;
-        let attempts = 0;
-        let isDuplicate = true;
-
-        // Loop to find a unique random integer within constraints
-        do {
-            // 3. 生成随机整数
-            const range = maxForThisInt - minForThisInt;
-            if (range < 0) {
-                randInt = minForThisInt; 
-            } else {
-                randInt = Math.floor(Math.random() * (range + 1)) + minForThisInt;
-            }
-
-            // Check for duplicate
-            if (!chosenFixedPoint.has(randInt)) {
-                isDuplicate = false; 
-                chosenFixedPoint.add(randInt);
-            }
-
-            attempts++;
-
-            // 如果达到最大尝试次数，则接受重复值以确保总和约束
-            if (attempts >= maxAttempts) {
-                if(isDuplicate) chosenFixedPoint.add(randInt); 
-                break;
-            }
-        } while (isDuplicate);
-
-        // 4. 存储为浮点数，但使用整数进行剩余总和的减法
-        numbers.push(randInt / factor); 
-        remainingSumInt -= randInt; 
-      }
-      
-      // 5. 最后一个数：由于全程使用整数减法，这个剩余值是精确的
-      let lastNumberInt = remainingSumInt;
-      
-      // 6. 最后的安全检查：确保最后一个整数值落在 minInt/maxInt 范围内
-      lastNumberInt = Math.max(minInt, Math.min(maxInt, lastNumberInt)); 
-
-      numbers.push(lastNumberInt / factor); 
-      return numbers;
     }
 
     /**
-     * 计算并显示结果的统计概括
-     * @param {number[]} numbers - 生成的数字数组
-     * @param {number} precision - 精度
+     * 启动总计时器和进度追踪器
      */
-    function calculateAndDisplaySummary(numbers, precision) {
+    function startTotalTimer(attempt) {
+        if (intervalId === null) {
+            totalStartTime = Date.now();
+            document.getElementById("progressSection").classList.remove("hidden");
+            document.getElementById("currentStageDisplay").textContent = "正在启动...";
+
+            intervalId = setInterval(() => {
+                const elapsed = (Date.now() - totalStartTime) / 1000;
+                document.getElementById("elapsedTimeDisplay").textContent = elapsed.toFixed(2) + " 秒";
+            }, 100);
+        }
+        document.getElementById("attemptCountDisplay").textContent = attempt;
+    }
+
+    /**
+     * 停止总计时器 (保持面板可见，并显示最终时间)
+     */
+    function stopTotalTimer() {
+        if (intervalId !== null) {
+            clearInterval(intervalId);
+            intervalId = null;
+            const elapsed = (Date.now() - totalStartTime) / 1000;
+            document.getElementById("elapsedTimeDisplay").textContent = elapsed.toFixed(2) + " 秒 (最终)"; 
+        }
+        // 成功或失败后，隐藏终止按钮
+        document.getElementById("terminateBtn").classList.add("hidden");
+    }
+
+    /**
+     * 更新当前阶段状态
+     */
+    function updateStageStatus(stageText) {
+        document.getElementById("currentStageDisplay").textContent = stageText;
+    }
+    
+    // --- Core Step Functions (日志内容模糊化) ---
+
+    function Step1_GenerateRandom(params) {
+        const { minVal, maxVal, requiredCount, precision } = params;
+        const factor = Math.pow(10, precision);
+        let R = [];
+        let logMsg = `**[步骤 1: 初始值生成]**`;
+        
+        logMsg += `<br>参数：数量=${requiredCount}，范围=[${minVal}, ${maxVal}]，精度=${precision}`;
+
+        for (let i = 0; i < requiredCount; i++) {
+            const minInt = Math.round(minVal * factor);
+            const maxInt = Math.round(maxVal * factor);
+            
+            const randomInt = Math.floor(Math.random() * (maxInt - minInt + 1)) + minInt;
+            
+            R.push(parseFloat((randomInt / factor).toFixed(precision)));
+        }
+
+        const currentSum = R.reduce((a, b) => a + b, 0);
+        logMsg += `<br>完成初始随机序列生成 (当前总和: ${currentSum.toFixed(precision)})`;
+        logMsg += `<br>序列片段: ${formatArray(R.slice(0, 5), precision)}...`; 
+        
+        return { numbers: R, log: logMsg };
+    }
+
+    function Step2_CoarseBalance(R_initial, params) {
+        const { targetSum, requiredCount, precision } = params;
+        updateStageStatus("正在进行初始校准...");
+        let R = [...R_initial];
+        let logMsg = `**[步骤 2: 预平衡计算]**`;
+        
+        const initialSum = R.reduce((a, b) => a + b, 0);
+        const delta = targetSum - initialSum;
+        const avgAdjustment = delta / requiredCount;
+        
+        logMsg += `<br>当前总和偏差: ${delta.toFixed(precision)}，尝试通过平均调整消除偏差。`;
+        
+        R = R.map(n => fixPrecision(n + avgAdjustment, precision));
+        
+        const finalSum = R.reduce((a, b) => a + b, 0);
+        logMsg += `<br>预平衡后总和: ${finalSum.toFixed(precision)}`;
+
+        return { numbers: R, log: logMsg };
+    }
+
+    /**
+     * 阶段三：精确配平与边界校正 (包含时间分片和终止检查)
+     */
+    async function Step3_FineBalance(R_coarse, params) {
+        const { minVal, maxVal, precision, targetSum, requiredCount } = params;
+        updateStageStatus("正在进行总和校准与边界检查...");
+        let R = [...R_coarse];
+        let logMsg = `**[步骤 3: 精准校准]**`;
+        let iteration = 0;
+        
+        const maxIterations = 50 * requiredCount; 
+
+        while (iteration < maxIterations) {
+            if (isCancelled) return { numbers: R, log: "", failed: true, finalSum: 0 }; 
+            iteration++;
+            let currentR = [...R];
+            
+            // 1. 边界修正 (Clip)
+            for (let i = 0; i < requiredCount; i++) {
+                const originalVal = currentR[i];
+                if (originalVal > maxVal + EPSILON) {
+                    currentR[i] = maxVal;
+                } else if (originalVal < minVal - EPSILON) {
+                    currentR[i] = minVal;
+                }
+                currentR[i] = fixPrecision(currentR[i], precision);
+            }
+            
+            // 2. 检查总和
+            const currentSum = currentR.reduce((a, b) => a + b, 0);
+            const sumError = targetSum - currentSum; 
+
+            if (Math.abs(sumError) < EPSILON) {
+                 logMsg += `<br>迭代 ${iteration}: 总和误差已消除，边界满足要求。`
+                 return { numbers: currentR, log: logMsg, finalSum: currentSum, failed: false };
+            }
+            
+            // 3. 找出所有可以接收/释放 'sumError' 的数字
+            let redistributableIndices = [];
+            for (let i = 0; i < requiredCount; i++) {
+                const n = currentR[i];
+                if (sumError > EPSILON) { 
+                    if (n < maxVal - EPSILON) redistributableIndices.push(i); 
+                } else if (sumError < -EPSILON) { 
+                    if (n > minVal + EPSILON) redistributableIndices.push(i); 
+                }
+            }
+            
+            if (redistributableIndices.length === 0) {
+                updateStageStatus("校准失败 (无调整空间)");
+                logMsg += `<br><span class="text-red-400">错误：总和未配平，且序列中无可用调整空间。</span>`;
+                return { numbers: currentR, log: logMsg, failed: true, finalSum: currentSum };
+            }
+
+            // 4. 精确分配
+            const adjustmentPerElement = sumError / redistributableIndices.length;
+            let remainingError = sumError;
+            
+            for (const i of redistributableIndices) {
+                let adjustedAmount = adjustmentPerElement;
+                let currentVal = currentR[i];
+
+                if (adjustedAmount > EPSILON) { 
+                    adjustedAmount = Math.min(adjustedAmount, maxVal - currentVal);
+                } else if (adjustedAmount < -EPSILON) { 
+                    adjustedAmount = Math.max(adjustedAmount, minVal - currentVal);
+                }
+                
+                if (Math.abs(adjustedAmount) < EPSILON) continue; 
+                
+                currentR[i] = fixPrecision(currentVal + adjustedAmount, precision);
+                remainingError -= adjustedAmount;
+            }
+            
+            R = currentR; 
+            
+            // 最终修正 (如果还有微小误差)
+            if (Math.abs(remainingError) > EPSILON && R.length > 0) {
+                 const lastIndex = R.length - 1;
+                 const finalVal = R[lastIndex];
+                 if (remainingError > EPSILON) { 
+                    if (finalVal < maxVal - EPSILON) R[lastIndex] = fixPrecision(finalVal + remainingError, precision);
+                 } else if (remainingError < -EPSILON) { 
+                    if (finalVal > minVal + EPSILON) R[lastIndex] = fixPrecision(finalVal + remainingError, precision);
+                 }
+            }
+            
+            const finalSumInIter = R.reduce((a, b) => a + b, 0);
+            if (Math.abs(targetSum - finalSumInIter) < EPSILON) {
+                 logMsg += `<br>迭代 ${iteration} 成功：总和已满足目标要求。`
+                 return { numbers: R, log: logMsg, finalSum: finalSumInIter, failed: false };
+            }
+
+            // === 时间分片 (Time Slicing) - 每 10 次迭代暂停 0ms ===
+            if (iteration % 10 === 0) { 
+                await new Promise(r => setTimeout(r, 0)); 
+            }
+        } 
+        
+        updateStageStatus("校准失败 (迭代超限)");
+        logMsg += `<br><span class="text-red-400">错误：超过最大尝试次数 (${maxIterations})，未能将总和校准到目标值！</span>`
+        return { numbers: R, log: logMsg, failed: true, finalSum: R.reduce((a, b) => a + b, 0) };
+    }
+
+    /**
+     * 阶段四：去重与总和保持局部搜索 (包含时间分片和终止检查)
+     */
+    async function Step4_RepetitionSearch(R_balanced, params) {
+        const { minVal, maxVal, precision, maxRepetition } = params;
+        updateStageStatus("正在进行序列优化与校验...");
+        const factor = Math.pow(10, precision);
+        let R = [...R_balanced];
+        let logMsg = `**[步骤 4: 约束验证与优化]**`;
+        
+        let repAttempt = 0;
+        let adjustmentCount = 0;
+        const SAFETY_LIMIT = 100000; 
+
+        while (true) { 
+            if (isCancelled) return { numbers: R, log: "", failed: true }; 
+            repAttempt++;
+            
+            // 1. 检查重复值
+            const counts = {};
+            R.forEach(n => {
+                const key = n.toFixed(precision);
+                counts[key] = (counts[key] || 0) + 1;
+            });
+
+            let overLimitKeys = Object.keys(counts).filter(key => counts[key] > maxRepetition);
+            
+            if (overLimitKeys.length === 0) {
+                logMsg += `<br>经过 ${repAttempt - 1} 次验证和调整，序列已满足最大重复次数约束。`
+                break; 
+            }
+            
+            if (repAttempt > SAFETY_LIMIT) {
+                updateStageStatus("序列优化失败 (超限)");
+                logMsg += `<br><span class="text-red-400">错误：优化尝试超过内部安全限制 (${SAFETY_LIMIT})，未能满足重复约束。</span>`;
+                return { numbers: R, log: logMsg, failed: true };
+            }
+            
+            // 2. 随机选择一个超限数 X
+            shuffleArray(overLimitKeys);
+            const X_val = parseFloat(overLimitKeys[0]);
+            
+            let X_indices = R
+                .map((n, i) => (Math.abs(n - X_val) < EPSILON) ? i : -1)
+                .filter(i => i !== -1);
+            
+            shuffleArray(X_indices);
+            const X_indexToAdjust = X_indices[0]; 
+            if (X_indexToAdjust === undefined) continue; 
+
+            // 3. 找到一个可以进行配对调整的数字 Y
+            let potentialYIndices = R
+                .map((n, i) => ({ value: n, index: i }))
+                .filter(item => item.index !== X_indexToAdjust) 
+                .map(item => item.index);
+            
+            if (potentialYIndices.length === 0) continue; 
+            shuffleArray(potentialYIndices);
+            const Y_index = potentialYIndices[0];
+            const Y_val = R[Y_index];
+            
+            // 4. 生成微小调整量 (最小精度的 1 倍到 5 倍)
+            const adjustMagnitude = (Math.floor(Math.random() * 5) + 1) / factor;
+            const epsilon = (Math.random() > 0.5 ? 1 : -1) * adjustMagnitude;
+            
+            // 5. 检查边界并应用精度校正
+            let X_new = fixPrecision(X_val - epsilon, precision);
+            let Y_new = fixPrecision(Y_val + epsilon, precision);
+
+            if (X_new >= minVal - EPSILON && X_new <= maxVal + EPSILON &&
+                Y_new >= minVal - EPSILON && Y_new <= maxVal + EPSILON) {
+                
+                R[X_indexToAdjust] = X_new;
+                R[Y_index] = Y_new;
+                adjustmentCount++;
+                
+                if (adjustmentCount % 100 === 0) {
+                    logMsg += `<br>  [验证尝试 ${repAttempt}] 正在调整重复值 ${X_val.toFixed(precision)} (已调整 ${adjustmentCount} 对)...`;
+                }
+            }
+            
+            // === 时间分片 (Time Slicing) - 每 100 次尝试暂停 10ms ===
+            if (repAttempt % 100 === 0) {
+                await new Promise(r => setTimeout(r, 10)); 
+            }
+        } 
+        
+        logMsg += `<br>最终序列约束检查通过。`;
+        updateStageStatus("优化完成");
+
+        return { numbers: R, log: logMsg, failed: false };
+    }
+    
+    // --- UI/Summary Functions ---
+
+    function calculateAndDisplaySummary(numbers, precision, targetSum) {
         if (numbers.length === 0) return;
 
-        // 1. 最大值和最小值
-        const maxVal = Math.max(...numbers).toFixed(precision);
-        const minVal = Math.min(...numbers).toFixed(precision);
-
-        // 2. 平均值 (Mean)
-        // 使用一个高精度的求和来避免最终平均值误差
         const sum = numbers.reduce((a, b) => a + b, 0);
-        const avgVal = (sum / numbers.length).toFixed(precision);
+        const maxVal = Math.max(...numbers);
+        const minVal = Math.min(...numbers);
+        const average = numbers.length > 0 ? sum / numbers.length : 0; 
 
-        // 3. 重复值最大次数 (Mode Count)
         const counts = {};
         let maxCount = 0;
-
         numbers.forEach(n => {
-            // 使用 toFixed(precision) 确保浮点数比较的键值一致性
             const key = n.toFixed(precision); 
             counts[key] = (counts[key] || 0) + 1;
             if (counts[key] > maxCount) {
                 maxCount = counts[key];
             }
         });
-
-        // 更新 UI
-        document.getElementById("summaryMax").textContent = maxVal;
-        document.getElementById("summaryMin").textContent = minVal;
-        document.getElementById("summaryAvg").textContent = avgVal;
+        
+        // 更新所有数据点，统一使用 stat-value 类
+        document.getElementById("targetSumDisplay").textContent = targetSum.toFixed(precision);
+        document.getElementById("actualSum").textContent = sum.toFixed(precision);
+        document.getElementById("summaryAverage").textContent = average.toFixed(precision); 
+        document.getElementById("summaryMax").textContent = maxVal.toFixed(precision);
+        document.getElementById("summaryMin").textContent = minVal.toFixed(precision);
         document.getElementById("summaryModeCount").textContent = maxCount;
     }
 
-    // 绑定事件到 form 提交事件，并阻止默认行为
-    document.getElementById("generatorForm").addEventListener("submit", (event) => {
-      // 关键：阻止表单默认提交行为，防止页面刷新
+    function updateResultDisplay(numbers, precision, targetSum) {
+        shuffleArray(numbers); 
+        
+        calculateAndDisplaySummary(numbers, precision, targetSum);
+
+        const listEl = document.getElementById("numberList");
+        listEl.innerHTML = "";
+        numbers.forEach(n => {
+            const li = document.createElement("li");
+            li.textContent = n.toFixed(precision); 
+            listEl.appendChild(li);
+        });
+    }
+
+    // --- Main Execution ---
+
+    document.getElementById("generatorForm").addEventListener("submit", async (event) => {
       event.preventDefault(); 
       
+      const generateBtn = document.getElementById("generateBtn");
+      const resultSection = document.getElementById("resultSection");
+      const logContent = document.getElementById("logContent");
+      const terminateBtn = document.getElementById("terminateBtn");
+      
+      // Reset UI and disable button
+      generateBtn.disabled = true;
+      resultSection.classList.add("hidden");
+      logContent.innerHTML = '<p class="text-gray-400">--- 正在启动计算 ---</p>';
+
+      // 每次开始生成时，显示终止按钮
+      terminateBtn.classList.remove("hidden");
+      
+      // --- 0. 启动提示 ---
+      showToast("现在开始生成序列...", 2000);
+      
+      // --- 1. 获取和验证参数 ---
       const minVal = parseFloat(document.getElementById("minVal").value);
       const maxVal = parseFloat(document.getElementById("maxVal").value);
-      const count = Math.floor(parseInt(document.getElementById("count").value));
+      const requiredCount = Math.floor(parseInt(document.getElementById("count").value));
       const precision = Math.floor(parseInt(document.getElementById("precision").value));
-      const targetSumInput = document.getElementById("targetSum").value.trim();
-      const targetSum = targetSumInput ? parseFloat(targetSumInput) : null;
-
-      // --- 输入验证 ---
-      if (isNaN(minVal) || isNaN(maxVal) || isNaN(count) || isNaN(precision)) {
-        showModal("提示", "请填写所有必填参数。", true);
-        return;
-      }
-      if (minVal >= maxVal) { showModal("提示", "最小值必须小于最大值。", true); return; }
-      if (count <= 0) { showModal("提示", "数量必须为正整数。", true); return; }
-      if (precision < 0 || precision > 6) { showModal("提示", "小数位数应在 0-6 之间。", true); return; }
+      const maxRepetition = Math.floor(parseInt(document.getElementById("maxRepetition").value)); 
+      const targetSum = parseFloat(document.getElementById("targetSum").value);
       
-      const minPossibleSum = minVal * count;
-      const maxPossibleSum = maxVal * count;
-      const epsilon = 1e-6; // 浮点数比较容差
+      const params = { minVal, maxVal, requiredCount, precision, maxRepetition, targetSum };
 
-      if (targetSum !== null) {
-          if (targetSum < minPossibleSum - epsilon || targetSum > maxPossibleSum + epsilon) {
-              // 保持详细信息，帮助用户调试
-              const message = `目标总和超出可实现范围。\n最小可能总和: ${minPossibleSum.toFixed(precision)}\n最大可能总和: ${maxPossibleSum.toFixed(precision)}`;
-              showModal("总和超出范围", message, true);
-              return;
-          }
-      }
-      // --- 结束输入验证 ---
+      const minPossibleSum = minVal * requiredCount;
+      const maxPossibleSum = maxVal * requiredCount;
       
-      let numbers;
-      if (targetSum !== null) {
-          numbers = generateRandomNumbersMatchingSum(minVal, maxVal, count, precision, targetSum);
-      } else {
-          // 无目标总和，标准随机数生成
-          numbers = Array.from({ length: count }, () => {
-              const rand = Math.random() * (maxVal - minVal) + minVal;
-              return parseFloat(rand.toFixed(precision));
-          });
+      if (targetSum < minPossibleSum - EPSILON || targetSum > maxPossibleSum + EPSILON) {
+          showModal("总和超出范围", `目标总和超出可实现范围。\n最小可能总和: ${minPossibleSum.toFixed(precision)}\n最大可能总和: ${maxPossibleSum.toFixed(precision)}`, true);
+          generateBtn.disabled = false; 
+          logContent.innerHTML = '<p class="text-red-400">参数验证失败，请检查范围。</p>';
+          stopTotalTimer(); // 验证失败，停止计时器并隐藏终止按钮
+          return;
       }
-
-      // NEW: 触发居中到顶部的过渡
+      
       const mainBody = document.getElementById("mainBody");
       mainBody.classList.remove('centered');
       mainBody.classList.add('top-aligned');
 
-      // 计算实际总和
-      // 注意：这里仍然需要对生成的浮点数数组求和，但由于生成过程是精确的，这个求和结果将非常接近目标值
-      const actualSum = numbers.reduce((a, b) => a + b, 0).toFixed(precision);
-      document.getElementById("actualSum").textContent = actualSum;
-
-      // NEW: 计算并显示统计概括
-      calculateAndDisplaySummary(numbers, precision);
-
-      // 显示结果列表
-      const listEl = document.getElementById("numberList");
-      listEl.innerHTML = "";
-      numbers.forEach(n => {
-        const li = document.createElement("li");
-        li.textContent = n.toFixed(precision); // 确保列表中的显示精度一致
-        listEl.appendChild(li);
-      });
-
-      document.getElementById("resultSection").classList.remove("hidden");
-    });
-
-    // 修复复制逻辑：使用临时 textarea 实现 document.execCommand('copy')
-    document.getElementById("copyBtn").addEventListener("click", async () => {
-      // NEW: 使用换行符 '\n' 分隔数字，实现竖直复制
-      const nums = Array.from(document.querySelectorAll("#numberList li")).map(li => li.textContent).join('\n');
-      const text = nums;
+      isCancelled = false;
       
-      let success = false;
+      let currentNumbers = [];
+      let executionSuccess = false; 
+      let attempt = 0;
       
-      // 创建一个临时 textarea 元素
-      const tempTextArea = document.createElement('textarea');
-      tempTextArea.value = text;
-      // 使其在视觉上不可见且不影响布局
-      tempTextArea.style.position = 'fixed';
-      tempTextArea.style.top = '0';
-      tempTextArea.style.left = '0';
-      tempTextArea.style.opacity = '0'; 
-      
-      document.body.appendChild(tempTextArea);
-      
-      // 选中 textarea 中的文本
-      tempTextArea.select();
-      
-      try {
-          // 执行复制命令
-          success = document.execCommand('copy');
-      } catch (execErr) {
-          console.error("document.execCommand('copy') failed:", execErr);
-          success = false;
-      } finally {
-          // 无论成功与否，都移除临时元素
-          document.body.removeChild(tempTextArea);
-      }
+      // 在循环开始前启动总计时器
+      startTotalTimer(0); 
 
-      if (success) {
-          // 复制成功：使用 Toast 提示
-          showToast("复制成功"); 
+      // --- 2. 循环执行四个阶段 ---
+      while (!executionSuccess && !isCancelled) {
+          attempt++;
+          document.getElementById("attemptCountDisplay").textContent = attempt; 
+          log(`\n\n=== 第 ${attempt} 次尝试：开始计算 ===`, true); 
+          
+          try {
+              // Stage 1 & 2: 纯随机数生成 & 粗略配平
+              let result1 = Step1_GenerateRandom(params);
+              log(result1.log, true);
+              currentNumbers = result1.numbers;
+              
+              await new Promise(r => setTimeout(r, 10)); 
+              let result2 = Step2_CoarseBalance(currentNumbers, params);
+              log(result2.log, true);
+              currentNumbers = result2.numbers;
+
+              // Stage 3: 精确配平与边界校正
+              await new Promise(r => setTimeout(r, 10));
+              let result3 = await Step3_FineBalance(currentNumbers, params); 
+              log(result3.log, true);
+              
+              if (isCancelled) break; 
+              
+              currentNumbers = result3.numbers;
+              
+              if (result3.failed) {
+                  updateStageStatus("校准失败"); 
+                  log(`<span class="text-red-400">--- 失败：总和校准未成功。正在进行第 ${attempt + 1} 次重试... ---</span>`, true);
+                  if (attempt > 1000) { 
+                       log(`<span class="text-red-400">--- 警告：已尝试 1000 次，参数集不可行，已停止。---</span>`, true);
+                       break;
+                  }
+                  continue; 
+              }
+              
+              // Stage 4: 去重局部搜索
+              await new Promise(r => setTimeout(r, 10));
+              let result4 = await Step4_RepetitionSearch(currentNumbers, params);
+              
+              if (isCancelled) break; 
+
+              if(result4.failed) {
+                  log(result4.log, true);
+                  log(`<span class="text-red-400">--- 失败：序列约束验证未通过。正在进行第 ${attempt + 1} 次重试... ---</span>`, true);
+                  if (attempt > 1000) { 
+                       log(`<span class="text-red-400">--- 警告：已尝试 1000 次，参数集不可行，已停止。---</span>`, true);
+                       break;
+                  }
+                  continue; 
+              }
+              
+              log(result4.log, true);
+              currentNumbers = result4.numbers;
+              
+              // 成功
+              executionSuccess = true; 
+              
+              log("--- 所有步骤完成，最终序列已生成 ---", true);
+              
+              updateResultDisplay(currentNumbers, precision, targetSum);
+              document.getElementById("resultSection").classList.remove("hidden");
+              showToast("生成成功！", 2500); // 成功提示
+              
+          } catch (e) {
+              updateStageStatus(`意外错误: ${e.message}`); 
+              log(`<span class="text-red-400">--- 发生意外错误：${e.message}. 正在重试... ---</span>`, true);
+              console.error("Unexpected generation error:", e);
+              await new Promise(r => setTimeout(r, 50)); 
+              
+              if (attempt > 1000) {
+                   log(`<span class="text-red-400">--- 警告：已尝试 1000 次，已停止。---</span>`, true);
+                   break;
+              }
+              continue; 
+          }
+      } 
+      
+      // --- 3. 最终结果处理 ---
+      stopTotalTimer(); // 停止总计时器并隐藏终止按钮
+      
+      if (isCancelled) {
+          document.getElementById("currentStageDisplay").textContent = "用户已终止";
+          showModal("计算终止", "随机数序列生成已被用户终止。", false);
+      } else if (executionSuccess) {
+          document.getElementById("currentStageDisplay").textContent = "生成成功";
       } else {
-          // 复制失败：使用 Modal 提示，需要手动确认
-          showModal("提示", "无法自动复制，请手动复制结果。", true);
+          document.getElementById("currentStageDisplay").textContent = "生成失败 (超出尝试上限)";
+          showModal("生成失败", `算法未能成功生成满足所有条件的序列，并超出 1000 次尝试上限。这通常表示参数集不合理，请检查您的输入参数。`, true);
       }
+      
+      generateBtn.disabled = false;
+    });
+    
+    // --- Event Listeners ---
+    document.addEventListener('DOMContentLoaded', () => {
+        
+        document.getElementById("terminateBtn").addEventListener("click", () => {
+            isCancelled = true;
+            document.getElementById("currentStageDisplay").textContent = "正在等待终止...";
+            log("--- 用户已请求终止计算 ---", true);
+        });
+        
+        document.getElementById("logToggleBtn").addEventListener("click", (e) => {
+            const logSection = document.getElementById("logSection");
+            const button = e.target;
+            if (logSection.classList.contains("hidden")) {
+                logSection.classList.remove("hidden");
+                button.textContent = "<< 隐藏详情";
+            } else {
+                logSection.classList.add("hidden");
+                button.textContent = "展开详情 >>";
+            }
+        });
+
+        document.getElementById("copyBtn").addEventListener("click", async () => {
+          const nums = Array.from(document.querySelectorAll("#numberList li")).map(li => li.textContent).join('\n');
+          const text = nums;
+          let success = false;
+          const tempTextArea = document.createElement('textarea');
+          tempTextArea.value = text;
+          tempTextArea.style.position = 'fixed';
+          tempTextArea.style.top = '0';
+          tempTextArea.style.left = '0';
+          tempTextArea.style.opacity = '0'; 
+          document.body.appendChild(tempTextArea);
+          tempTextArea.select();
+          try {
+              success = document.execCommand('copy'); 
+          } catch (execErr) {
+              console.error("document.execCommand('copy') failed:", execErr);
+              success = false;
+          } finally {
+              document.body.removeChild(tempTextArea);
+          }
+          if (success) {
+              showToast("复制成功"); 
+          } else {
+              showModal("提示", "无法自动复制，请手动复制结果。", true);
+          }
+        });
     });
   </script>
 </body>
